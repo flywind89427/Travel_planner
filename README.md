@@ -6,7 +6,8 @@
 
 ```bash
 npm install
-npm run dev     # http://localhost:5173/（已開啟 host，同網段裝置可用內網 IP 連線）
+npm run dev     # http://localhost:5173/（只綁 127.0.0.1，不對區域網路開放）
+npm run dev -- --host   # 臨時對同網段開放，要用手機／平板測時才用
 npm run build
 ```
 
