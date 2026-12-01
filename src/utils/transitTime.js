@@ -1,5 +1,6 @@
 import { toMinutes } from './scheduleHelpers'
 import { DEFAULT_TIME_ZONE, getUtcOffset } from './placeFields'
+import { decodePolyline } from './polyline'
 
 /**
  * 大眾運輸交通時間查詢（Transitous / MOTIS）。
@@ -172,6 +173,37 @@ function pickLineName(leg) {
 }
 
 /**
+ * 路段的實際路線幾何。
+ *
+ * MOTIS 每一段 leg 都附 legGeometry（步行段與電車段都有），
+ * 電車段的形狀來自業者 GTFS 的 shapes.txt；業者沒提供時會退化成站點間直線，
+ * 畫出來會切過街區——那是資料來源的限制，不是這裡的 bug。
+ *
+ * precision 一律讀回應裡的欄位，不寫死：MOTIS 目前是 7，但那是它的實作細節，
+ * 不是協定保證。
+ */
+function normalizeGeometry(legGeometry) {
+  const points = legGeometry?.points
+  const precision = legGeometry?.precision
+  if (typeof points !== 'string' || !Number.isInteger(precision)) return null
+
+  const coordinates = decodePolyline(points, precision)
+
+  // 少於兩個點、或所有點都疊在同一個位置，都畫不出線。
+  // 後者是真的會發生的：起終點是同一個站時 MOTIS 會回一段零長度的步行。
+  const hasLength = coordinates.some(
+    ([lat, lng]) => lat !== coordinates[0][0] || lng !== coordinates[0][1],
+  )
+  return hasLength ? coordinates : null
+}
+
+/** MOTIS 的 routeColor 不帶 '#'，而且可能是空字串；補上並擋掉非十六進位值 */
+function normalizeRouteColor(value) {
+  const hex = (value ?? '').trim().replace(/^#/, '')
+  return /^[0-9a-fA-F]{6}$/.test(hex) ? `#${hex}` : null
+}
+
+/**
  * 單一路段，形狀與 MOTIS 的回應脫鉤。
  * 之後要做路線細節的下拉檢視，UI 只要讀這個形狀，不必再碰 API schema。
  */
@@ -179,6 +211,9 @@ function normalizeLeg(leg) {
   const isWalk = leg?.mode === 'WALK'
 
   return {
+    // 實際路線幾何；地圖用它畫實線，查不到就只留 Tier 0 的示意虛線
+    geometry: normalizeGeometry(leg?.legGeometry),
+    routeColor: isWalk ? null : normalizeRouteColor(leg?.routeColor),
     kind: isWalk ? 'walk' : 'transit',
     mode: leg?.mode ?? null,
     durationMinutes: Math.round((leg?.duration ?? 0) / 60),

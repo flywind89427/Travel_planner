@@ -32,6 +32,23 @@ const ROUTE_STYLE = {
 /** 被聚焦的子行程，那一組的線加粗、提高不透明度 */
 const ROUTE_FOCUSED = { weight: 4, opacity: 0.95 }
 
+/**
+ * Tier 1：Route Mode 查到的實際路線，一律實線。
+ *
+ * 「虛線 = 我安排的順序、實線 = 實際走法」是刻意的對比，
+ * 所以步行段也用實線，只用顏色與線寬跟電車段區分，不要用虛線。
+ *
+ * 底下先鋪一層白色 casing：OSM 圖磚上有道路、鐵路與建物，
+ * 沒有描邊的彩色線在路網密集的地方會跟底圖混在一起。
+ */
+const TRANSIT_CASING = { color: '#ffffff', weight: 9, opacity: 0.9, lineCap: 'round' }
+const TRANSIT_STYLE = {
+  walk: { color: '#475569', weight: 4, opacity: 0.95, lineCap: 'round' },
+  transit: { weight: 6, opacity: 0.95, lineCap: 'round' },
+}
+/** 電車段沒有提供 routeColor 時的回退色 */
+const TRANSIT_FALLBACK_COLOR = '#1d4ed8'
+
 /** 地圖初始中心（東京車站），僅在當天沒有任何景點時使用 */
 const FALLBACK_CENTER = [35.6812, 139.7671]
 
@@ -269,6 +286,7 @@ function MapResizeHandler() {
 function MapView({
   places,
   routeSegments = [],
+  transitRouteLegs = null,
   selectedScheduleId,
   focusedSubItineraryId = null,
   onSelectSchedule,
@@ -279,6 +297,12 @@ function MapView({
 
   // 當天景點清單的識別值：換日、新增、刪除、重新排序時才會變
   const placesKey = places.map((place) => place.id).join('|')
+
+  // 只畫有幾何的 leg：零長度的步行段（起終點同一個站）會被 normalizeGeometry 擋掉
+  const transitLegs = useMemo(
+    () => (transitRouteLegs ?? []).filter((leg) => Array.isArray(leg.geometry)),
+    [transitRouteLegs],
+  )
 
   // 被聚焦的那一組地點；沒有聚焦時是空陣列
   const focusedPlaces = useMemo(
@@ -351,6 +375,33 @@ function MapView({
               />
             )
           })}
+
+          {/* Tier 1 的實際路線疊在示意虛線之上。
+              casing 與線分兩輪畫：同一輪內逐段畫的話，後面一段的白色 casing
+              會蓋掉前面一段的彩色線，在轉乘點留下白色缺口。 */}
+          {transitLegs.map((leg, index) => (
+            <Polyline
+              key={`casing-${index}`}
+              positions={leg.geometry}
+              interactive={false}
+              pathOptions={TRANSIT_CASING}
+            />
+          ))}
+          {transitLegs.map((leg, index) => (
+            <Polyline
+              key={`leg-${index}`}
+              positions={leg.geometry}
+              interactive={false}
+              pathOptions={
+                leg.kind === 'walk'
+                  ? TRANSIT_STYLE.walk
+                  : {
+                      ...TRANSIT_STYLE.transit,
+                      color: leg.routeColor ?? TRANSIT_FALLBACK_COLOR,
+                    }
+              }
+            />
+          ))}
 
           {/* key 用行程點的唯一 id，換日時舊 Marker 會自動被移除 */}
           {places.map((place, index) => {
