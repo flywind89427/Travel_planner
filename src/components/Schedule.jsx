@@ -51,6 +51,7 @@ import { flattenPlaces, getItemColors, getItemId, getScheduleNumbers, isSubItine
 function Schedule({
   day,
   timeZone,
+  onRouteGeometry,
   selectedScheduleId,
   onSelectSchedule,
   onAddSchedule,
@@ -168,6 +169,8 @@ function Schedule({
     routeQueryToken.current += 1
     const token = routeQueryToken.current
     setRouteQuery({ status: 'loading', result: null })
+    // 查新的就先把舊路線從地圖上收掉，免得載入中顯示的是上一段的線
+    onRouteGeometry?.(null)
 
     const result = await fetchTransitTime({
       from: routeFrom,
@@ -178,6 +181,17 @@ function Schedule({
     })
     if (token !== routeQueryToken.current) return
     setRouteQuery({ status: 'done', result })
+
+    /*
+     * 地圖幾何刻意「明確通知」而不是綁在 routeQuery 上。
+     *
+     * 綁在 state 上的話，關掉結果視窗會走 clearRouteSelection → resetRouteQuery，
+     * 連地圖上的線一起清掉——使用者查完想關掉視窗看地圖，線就不見了，
+     * 正好把這個功能的用處抹掉。所以只有「查到」「離開 Route Mode」「換日」
+     * 這三個時機會動它，關視窗不會。
+     */
+    const legs = result?.legs?.filter((leg) => leg.geometry)
+    onRouteGeometry?.(legs?.length ? result.legs : null)
   }
 
   const exitRouteMode = () => {
@@ -185,6 +199,7 @@ function Schedule({
     setRouteFromId(null)
     setRouteToId(null)
     resetRouteQuery()
+    onRouteGeometry?.(null)
   }
 
   /**
@@ -204,7 +219,8 @@ function Schedule({
     setRouteToId(null)
     routeQueryToken.current += 1
     setRouteQuery({ status: 'idle', result: null })
-  }, [day?.id])
+    onRouteGeometry?.(null)
+  }, [day?.id, onRouteGeometry])
 
   const handleDragStart = (event) => {
     // 開始拖曳就收起選單，避免浮在卡片上跟著移動

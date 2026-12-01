@@ -70,9 +70,10 @@ export function formatDuration(minutes) {
  * 現在還沒有匯入／同步功能，但等有了才換就得處理既有資料的衝突，
  * 現在換則完全沒有遷移成本（舊 id 本身仍然有效，只是新產生的不再碰撞）。
  *
- * crypto.randomUUID 需要 secure context：用內網 IP（http://192.168.x.x:5173）
- * 開 dev server 時它是 undefined，所以保留 getRandomValues 的回退路徑
- *（getRandomValues 在非 secure context 也能用）。
+ * crypto.randomUUID 需要 secure context。localhost 算 secure context，所以預設的
+ * dev server 沒問題；但 `npm run dev -- --host` 之後用內網 IP
+ *（http://192.168.x.x:5173）連進來就不是了，那時 randomUUID 會是 undefined。
+ * 所以保留 getRandomValues 的回退路徑（它在非 secure context 也能用）。
  */
 function randomId() {
   if (typeof crypto !== 'undefined') {

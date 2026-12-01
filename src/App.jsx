@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Header from './components/Header'
 import DaySelector from './components/DaySelector'
 import MapView from './components/MapView'
@@ -15,7 +15,7 @@ import TripSettingsModal from './components/TripSettingsModal'
 import DayManagerModal from './components/DayManagerModal'
 import { useTrip } from './state/useTrip'
 import { DIALOG, useDialogs } from './state/useDialogs'
-import { buildMapPlaces, flattenPlaces, isSubItinerary } from './utils/dayItems'
+import { buildMapPlaces, buildRouteSegments, flattenPlaces, isSubItinerary } from './utils/dayItems'
 
 /**
  * App：只負責串接 state 與畫面。
@@ -107,6 +107,22 @@ function App() {
   // 地圖同時顯示正式行程與子地點：正式行程帶編號 ① ② ③，
   // 子地點保留座標與選取能力但不顯示正式編號
   const mapPlaces = useMemo(() => buildMapPlaces(selectedDay.items), [selectedDay])
+
+  // 動線：依 items 順序把相鄰的點連起來。純衍生資料，每次都即時算、不寫進 trip
+  const routeSegments = useMemo(() => buildRouteSegments(mapPlaces), [mapPlaces])
+
+  /**
+   * Route Mode 查到的實際路線（Tier 1）。
+   *
+   * 只有這一份在 App，Route Mode 的其餘狀態留在 Schedule 裡（結果視窗要用）。
+   * 查詢結果是臨時資料：不進 trip、不進 LocalStorage。
+   *
+   * 清除時機只有三個：查新的一段、離開 Route Mode、換日。
+   * 關掉結果視窗**不會**清掉——使用者常常就是要關掉視窗才看得到地圖上的線。
+   * onRouteGeometry 用 useCallback 保持穩定，因為 Schedule 的換日 effect 依賴它。
+   */
+  const [transitRouteLegs, setTransitRouteLegs] = useState(null)
+  const handleRouteGeometry = useCallback((legs) => setTransitRouteLegs(legs ?? null), [])
 
   // 換日時清掉選取狀態，地圖會重新 fitBounds 到新的一天
   const handleSelectDay = (dayId) => {
@@ -248,6 +264,8 @@ function App() {
         <MapView
           className="h-full"
           places={mapPlaces}
+          routeSegments={routeSegments}
+          transitRouteLegs={transitRouteLegs}
           selectedScheduleId={selectedScheduleId}
           focusedSubItineraryId={selectedSubItineraryId}
           onSelectSchedule={handleSelectSchedule}
@@ -283,6 +301,7 @@ function App() {
         <Schedule
           day={selectedDay}
           timeZone={trip.timezone}
+          onRouteGeometry={handleRouteGeometry}
           selectedScheduleId={selectedScheduleId}
           onSelectSchedule={handleSelectFromTimeline}
           onAddSchedule={dialogs.openAddSchedule}
