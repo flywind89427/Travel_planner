@@ -15,7 +15,7 @@ import TripSettingsModal from './components/TripSettingsModal'
 import DayManagerModal from './components/DayManagerModal'
 import { useTrip } from './state/useTrip'
 import { DIALOG, useDialogs } from './state/useDialogs'
-import { buildMapPlaces, flattenPlaces, isSubItinerary } from './utils/dayItems'
+import { buildMapPlaces, buildRouteSegments, flattenPlaces, isSubItinerary } from './utils/dayItems'
 
 /**
  * App：只負責串接 state 與畫面。
@@ -107,6 +107,9 @@ function App() {
   // 地圖同時顯示正式行程與子地點：正式行程帶編號 ① ② ③，
   // 子地點保留座標與選取能力但不顯示正式編號
   const mapPlaces = useMemo(() => buildMapPlaces(selectedDay.items), [selectedDay])
+
+  // 動線：依 items 順序把相鄰的點連起來。純衍生資料，每次都即時算、不寫進 trip
+  const routeSegments = useMemo(() => buildRouteSegments(mapPlaces), [mapPlaces])
 
   // 換日時清掉選取狀態，地圖會重新 fitBounds 到新的一天
   const handleSelectDay = (dayId) => {
@@ -248,6 +251,7 @@ function App() {
         <MapView
           className="h-full"
           places={mapPlaces}
+          routeSegments={routeSegments}
           selectedScheduleId={selectedScheduleId}
           focusedSubItineraryId={selectedSubItineraryId}
           onSelectSchedule={handleSelectSchedule}

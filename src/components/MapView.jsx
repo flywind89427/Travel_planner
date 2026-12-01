@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
+import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import { CATEGORIES } from '../data/defaultTrip'
 import { DEFAULT_COLOR } from '../utils/dayItems'
@@ -17,6 +17,20 @@ const MIN_VISIBLE_BAND = 96
 const MARKER_MARGIN = 28
 /** 聚焦一整組地點時，bounds 與可視區邊緣保留的距離 */
 const FOCUS_PADDING = 48
+
+/**
+ * 動線樣式。
+ *
+ * 一律虛線：這是「我安排的順序」的示意直線，不是真實走法。
+ * 之後 Route Mode 查到真實路線幾何時，那條才用實線——
+ * 讓兩種線在視覺上就分得出可信度差異。
+ */
+const ROUTE_STYLE = {
+  backbone: { weight: 3, opacity: 0.75, dashArray: '8 8' },
+  sub: { weight: 2, opacity: 0.65, dashArray: '2 6' },
+}
+/** 被聚焦的子行程，那一組的線加粗、提高不透明度 */
+const ROUTE_FOCUSED = { weight: 4, opacity: 0.95 }
 
 /** 地圖初始中心（東京車站），僅在當天沒有任何景點時使用 */
 const FALLBACK_CENTER = [35.6812, 139.7671]
@@ -254,6 +268,7 @@ function MapResizeHandler() {
  */
 function MapView({
   places,
+  routeSegments = [],
   selectedScheduleId,
   focusedSubItineraryId = null,
   onSelectSchedule,
@@ -316,6 +331,26 @@ function MapView({
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
+
+          {/* 動線畫在 Marker 之前：Leaflet 的 overlayPane 本來就在 markerPane 底下，
+              所以線不會蓋住 marker。interactive 關掉，避免線去攔截點擊。 */}
+          {routeSegments.map((segment) => {
+            const isFocused =
+              Boolean(focusedSubItineraryId) && segment.subItineraryId === focusedSubItineraryId
+
+            return (
+              <Polyline
+                key={segment.id}
+                positions={segment.positions}
+                interactive={false}
+                pathOptions={{
+                  color: segment.color,
+                  ...ROUTE_STYLE[segment.kind],
+                  ...(isFocused ? ROUTE_FOCUSED : {}),
+                }}
+              />
+            )
+          })}
 
           {/* key 用行程點的唯一 id，換日時舊 Marker 會自動被移除 */}
           {places.map((place, index) => {

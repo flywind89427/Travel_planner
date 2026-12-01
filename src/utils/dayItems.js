@@ -180,6 +180,62 @@ export function buildMapPlaces(items) {
 }
 
 /**
+ * 動線連線用的中性色。
+ *
+ * 刻意不用任何分類色：一段連線的兩端常常是不同分類（住宿 → 美食），
+ * 挑其中一邊的顏色會讓線看起來「屬於」那個地點，實際上它只是連接物。
+ * 比 transport 的 #64748b 再淡一階，讓線退到 marker 後面。
+ */
+export const ROUTE_LINE_COLOR = '#94a3b8'
+
+const samePosition = (a, b) => a.position[0] === b.position[0] && a.position[1] === b.position[1]
+
+/**
+ * 動線線段（view model，不是儲存資料）。
+ *
+ * 吃的是 buildMapPlaces() 的輸出——座標、markerColor、subItineraryId 都已經算好了，
+ * 這裡只負責成對走訪相鄰元素，不重算顏色也不重算編號。
+ *
+ * 拓撲刻意是「一條連續動線」而不是「子行程對主行程做網狀連接」：
+ *   - 子行程在資料模型裡是排在兩個編號站點之間的一串地點，是序列不是輻射，
+ *     星狀連線會暗示「從某個中心出去再回來」，那不是它的語意。
+ *   - 群組歸屬已經由 markerColor（跟著所屬子行程）與有無編號表達過了，
+ *     再用線去講一次只是把地圖弄吵。所以線只負責順序與動線。
+ *
+ * 順序用 items 的順序（也就是使用者拖曳出來的順序），不是時間順序——
+ * 與編號規則一致；時間有問題由 validateScheduleTimes 負責提示。
+ *
+ * @param mapPlaces buildMapPlaces() 的輸出
+ * @returns [{ id, positions, color, kind: 'backbone' | 'sub', subItineraryId }]
+ */
+export function buildRouteSegments(mapPlaces) {
+  const list = mapPlaces ?? []
+  const segments = []
+
+  for (let index = 1; index < list.length; index += 1) {
+    const from = list[index - 1]
+    const to = list[index]
+
+    // 同一個座標（例如同一棟建築裡的兩個點）畫不出線段，跳過免得留下一個圓點
+    if (samePosition(from, to)) continue
+
+    // 進入子行程用該組的顏色，離開子行程也用該組的顏色；
+    // 兩端都是正式行程才是主幹
+    const subEnd = to.subItineraryId ? to : from.subItineraryId ? from : null
+
+    segments.push({
+      id: `${from.id}->${to.id}`,
+      positions: [from.position, to.position],
+      color: subEnd ? subEnd.markerColor : ROUTE_LINE_COLOR,
+      kind: subEnd ? 'sub' : 'backbone',
+      subItineraryId: subEnd?.subItineraryId ?? null,
+    })
+  }
+
+  return segments
+}
+
+/**
  * 子行程表單驗證，回傳 { 欄位: 錯誤訊息 }。
  * duration 一律是分鐘數，選填；空值會在 normalizeSubItinerary 轉成 0。
  */
