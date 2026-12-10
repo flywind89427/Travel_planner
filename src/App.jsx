@@ -16,6 +16,7 @@ import DayManagerModal from './components/DayManagerModal'
 import { useTrip } from './state/useTrip'
 import { DIALOG, useDialogs } from './state/useDialogs'
 import { buildMapPlaces, buildRouteSegments, flattenPlaces, isSubItinerary } from './utils/dayItems'
+import { fetchWalkingRoute } from './utils/walkingRoute'
 
 /**
  * App：只負責串接 state 與畫面。
@@ -124,11 +125,47 @@ function App() {
   const [transitRouteLegs, setTransitRouteLegs] = useState(null)
   const handleRouteGeometry = useCallback((legs) => setTransitRouteLegs(legs ?? null), [])
 
+  /**
+   * 點選動線上的某一段 → 查它的實際步行路徑（Tier 1.5）。
+   *
+   * 刻意「按需查詢」而不是一進畫面就把整天都查一遍：Valhalla 是 FOSSGIS 的
+   * 社群免費資源，一天 15 段、七天 32 段，光是切換日期就會打出幾十個請求。
+   * 由使用者點選的話，請求量跟使用者的意圖成正比，而不是跟地圖渲染成正比。
+   *
+   * 結果和交通查詢一樣是臨時資料：不進 trip、不寫 LocalStorage。
+   */
+  const [walkingRoutes, setWalkingRoutes] = useState({})
+
+  const handleSelectSegment = useCallback(async (segment) => {
+    let alreadyBusy = false
+
+    setWalkingRoutes((current) => {
+      const existing = current[segment.id]
+      // 查詢中或已經成功的就不要重複發請求；失敗的允許再試一次
+      if (existing?.status === 'loading' || existing?.status === 'done') {
+        alreadyBusy = true
+        return current
+      }
+      return { ...current, [segment.id]: { status: 'loading', route: null, error: null } }
+    })
+
+    if (alreadyBusy) return
+
+    const { route, error } = await fetchWalkingRoute({ from: segment.from, to: segment.to })
+
+    setWalkingRoutes((current) => ({
+      ...current,
+      [segment.id]: { status: error ? 'error' : 'done', route, error },
+    }))
+  }, [])
+
   // 換日時清掉選取狀態，地圖會重新 fitBounds 到新的一天
   const handleSelectDay = (dayId) => {
     setSelectedDayId(dayId)
     setSelectedScheduleId(null)
     setSelectedSubItineraryId(null)
+    // 線段 id 由地點 id 組成，換日後本來就不會命中；清掉只是不讓它無限累積
+    setWalkingRoutes({})
   }
 
   /**
@@ -266,6 +303,8 @@ function App() {
           places={mapPlaces}
           routeSegments={routeSegments}
           transitRouteLegs={transitRouteLegs}
+          walkingRoutes={walkingRoutes}
+          onSelectSegment={handleSelectSegment}
           selectedScheduleId={selectedScheduleId}
           focusedSubItineraryId={selectedSubItineraryId}
           onSelectSchedule={handleSelectSchedule}

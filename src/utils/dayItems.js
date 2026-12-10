@@ -206,7 +206,9 @@ const samePosition = (a, b) => a.position[0] === b.position[0] && a.position[1] 
  * 與編號規則一致；時間有問題由 validateScheduleTimes 負責提示。
  *
  * @param mapPlaces buildMapPlaces() 的輸出
- * @returns [{ id, positions, color, kind: 'backbone' | 'sub', subItineraryId }]
+ * @returns [{ id, from, to, color, kind: 'backbone' | 'sub', subItineraryId }]
+ *          from / to 是 { id, name, position }——座標只在這裡出現一次，
+ *          不另外再存一份 positions，避免同一個值有兩個來源。
  */
 export function buildRouteSegments(mapPlaces) {
   const list = mapPlaces ?? []
@@ -225,7 +227,8 @@ export function buildRouteSegments(mapPlaces) {
 
     segments.push({
       id: `${from.id}->${to.id}`,
-      positions: [from.position, to.position],
+      from: { id: from.id, name: from.name, position: from.position },
+      to: { id: to.id, name: to.name, position: to.position },
       color: subEnd ? subEnd.markerColor : ROUTE_LINE_COLOR,
       kind: subEnd ? 'sub' : 'backbone',
       subItineraryId: subEnd?.subItineraryId ?? null,
@@ -254,6 +257,9 @@ export function validateSubItinerary(values) {
 
 /** 在 items 中就地更新某個 place（含子行程內的 place） */
 export function mapPlaceInItems(items, placeId, updater) {
+  // 找不到目標就回傳原陣列：mapDay 靠 reference 判斷有沒有變化
+  if (!items.some((item) => getItemPlaces(item).some((place) => place.id === placeId))) return items
+
   return items.map((item) => {
     if (isSubItinerary(item)) {
       if (!item.places.some((place) => place.id === placeId)) return item
@@ -266,6 +272,9 @@ export function mapPlaceInItems(items, placeId, updater) {
 
 /** 從 items 中移除某個 place（含子行程內的 place） */
 export function removePlaceFromItems(items, placeId) {
+  // 同上：找不到就不要產生新陣列，否則無效的刪除也會留下一步 undo
+  if (!items.some((item) => getItemPlaces(item).some((place) => place.id === placeId))) return items
+
   return items
     .map((item) => {
       if (!isSubItinerary(item)) return item
