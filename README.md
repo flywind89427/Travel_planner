@@ -9,7 +9,26 @@ npm install
 npm run dev     # http://localhost:5173/（只綁 127.0.0.1，不對區域網路開放）
 npm run dev -- --host   # 臨時對同網段開放，要用手機／平板測時才用
 npm run build
+npm test                # 跑全部測試
+npm test polyline       # 只跑檔名含 polyline 的
 ```
+
+## 測試
+
+資料層與純函式的測試在 `tests/`，用 Node 內建的 `node:test`，**沒有引入測試框架**。
+
+`scripts/test.mjs` 先用 esbuild（vite 的既有相依）把每支測試連同它 import 的 `src`
+模組打包，再交給 `node --test`。需要這一層是因為 `src` 裡的 import 沒有副檔名
+（`from './placeFields'`），那是 bundler 的慣例、不是合法 ESM，node 無法直接解析。
+
+不用 vitest 的理由：要測的全是純函式，框架唯一多給的是「模組解析」與「報表」，
+而報表 `node:test` 本來就有、模組解析 esbuild 就能解決。換成框架要付的代價是
+新的相依樹與多出來的 `npm audit` 項目，對一個主打「沒有後端、相依極少」的專案
+不划算。
+
+測試完全離線，不打任何外部 API：路線幾何用的是 Google polyline 官方文件的參考
+向量，以及一段從 Transitous 真實回應取下的前綴（precision 7，專門釘住解碼器
+曾經出現的 32 位元溢位）。
 
 ## 外部服務與資料來源
 

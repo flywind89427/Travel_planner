@@ -254,6 +254,9 @@ export function validateSubItinerary(values) {
 
 /** 在 items 中就地更新某個 place（含子行程內的 place） */
 export function mapPlaceInItems(items, placeId, updater) {
+  // 找不到目標就回傳原陣列：mapDay 靠 reference 判斷有沒有變化
+  if (!items.some((item) => getItemPlaces(item).some((place) => place.id === placeId))) return items
+
   return items.map((item) => {
     if (isSubItinerary(item)) {
       if (!item.places.some((place) => place.id === placeId)) return item
@@ -266,6 +269,9 @@ export function mapPlaceInItems(items, placeId, updater) {
 
 /** 從 items 中移除某個 place（含子行程內的 place） */
 export function removePlaceFromItems(items, placeId) {
+  // 同上：找不到就不要產生新陣列，否則無效的刪除也會留下一步 undo
+  if (!items.some((item) => getItemPlaces(item).some((place) => place.id === placeId))) return items
+
   return items
     .map((item) => {
       if (!isSubItinerary(item)) return item

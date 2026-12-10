@@ -37,14 +37,25 @@ export const TRIP_ACTIONS = {
   RESET_TRIP: 'trip/reset',
 }
 
-/** 只替換指定那一天，其餘 day 物件保持同一個 reference */
+/**
+ * 只替換指定那一天，其餘 day 物件保持同一個 reference。
+ *
+ * 沒有造成改變時一定要回傳原本的 trip，不能回傳 { ...trip }：
+ * undoable 靠「reference 相同」判斷 action 有沒有改變資料，
+ * 每次都給新物件的話，找不到 dayId 或找不到那筆 place 的 action
+ * 也會白佔一步 undo，並觸發一次沒必要的 localStorage 寫入。
+ */
 function mapDay(trip, dayId, updateItems) {
-  return {
-    ...trip,
-    days: trip.days.map((day) =>
-      day.id === dayId ? { ...day, items: updateItems(day.items) } : day,
-    ),
-  }
+  const index = trip.days.findIndex((day) => day.id === dayId)
+  if (index === -1) return trip
+
+  const day = trip.days[index]
+  const items = updateItems(day.items)
+  if (items === day.items) return trip
+
+  const days = [...trip.days]
+  days[index] = { ...day, items }
+  return { ...trip, days }
 }
 
 /** 只替換指定的子行程 */
