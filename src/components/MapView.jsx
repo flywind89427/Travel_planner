@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { Fragment, useEffect, useMemo, useRef } from 'react'
 import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import { CATEGORIES } from '../data/defaultTrip'
@@ -48,6 +48,32 @@ const TRANSIT_STYLE = {
 }
 /** 電車段沒有提供 routeColor 時的回退色 */
 const TRANSIT_FALLBACK_COLOR = '#1d4ed8'
+
+/**
+ * 示意線段的點擊熱區。
+ *
+ * 2px 的虛線幾乎點不到，所以在它底下疊一條透明的粗線專門接點擊。
+ * 只有這條 interactive，可見的線一律 interactive={false}，
+ * 否則滑鼠游標與點擊會被上面那幾層搶走。
+ */
+const SEGMENT_HIT_AREA = { weight: 18, opacity: 0 }
+
+/** 升級成實際步行路徑後的樣式；與 Tier 1 的步行段一致（實線 = 真實走法） */
+const WALKING_STYLE = { color: '#475569', weight: 4, opacity: 0.95, lineCap: 'round' }
+
+/** 查詢中的那一段先加粗，讓使用者知道點擊有反應 */
+const SEGMENT_LOADING = { weight: 4, opacity: 1 }
+
+const formatWalkingSummary = (route) => {
+  const parts = []
+  if (route?.distanceMeters != null) {
+    parts.push(route.distanceMeters >= 1000
+      ? `${(route.distanceMeters / 1000).toFixed(1)} km`
+      : `${route.distanceMeters} m`)
+  }
+  if (route?.durationMinutes != null) parts.push(`約 ${route.durationMinutes} 分鐘`)
+  return parts.join('・')
+}
 
 /** 地圖初始中心（東京車站），僅在當天沒有任何景點時使用 */
 const FALLBACK_CENTER = [35.6812, 139.7671]
@@ -287,6 +313,8 @@ function MapView({
   places,
   routeSegments = [],
   transitRouteLegs = null,
+  walkingRoutes = {},
+  onSelectSegment,
   selectedScheduleId,
   focusedSubItineraryId = null,
   onSelectSchedule,
@@ -361,18 +389,68 @@ function MapView({
           {routeSegments.map((segment) => {
             const isFocused =
               Boolean(focusedSubItineraryId) && segment.subItineraryId === focusedSubItineraryId
+            const positions = [segment.from.position, segment.to.position]
+            const walking = walkingRoutes[segment.id]
+            const isUpgraded = walking?.status === 'done' && walking.route?.geometry
 
             return (
-              <Polyline
-                key={segment.id}
-                positions={segment.positions}
-                interactive={false}
-                pathOptions={{
-                  color: segment.color,
-                  ...ROUTE_STYLE[segment.kind],
-                  ...(isFocused ? ROUTE_FOCUSED : {}),
-                }}
-              />
+              <Fragment key={segment.id}>
+                {/* 升級成實際步行路徑後，示意直線就不必再畫（否則兩條重疊很吵） */}
+                {isUpgraded ? (
+                  <>
+                    <Polyline
+                      positions={walking.route.geometry}
+                      interactive={false}
+                      pathOptions={TRANSIT_CASING}
+                    />
+                    <Polyline
+                      positions={walking.route.geometry}
+                      interactive={false}
+                      pathOptions={WALKING_STYLE}
+                    />
+                  </>
+                ) : (
+                  <Polyline
+                    positions={positions}
+                    interactive={false}
+                    pathOptions={{
+                      color: segment.color,
+                      ...ROUTE_STYLE[segment.kind],
+                      ...(isFocused ? ROUTE_FOCUSED : {}),
+                      ...(walking?.status === 'loading' ? SEGMENT_LOADING : {}),
+                    }}
+                  />
+                )}
+
+                {/* 透明熱區：接點擊並掛 Popup。沒有 onSelectSegment 就不要變成可點 */}
+                {onSelectSegment && (
+                  <Polyline
+                    positions={positions}
+                    pathOptions={{ color: segment.color, ...SEGMENT_HIT_AREA }}
+                    eventHandlers={{ click: () => onSelectSegment(segment) }}
+                  >
+                    <Popup autoPan={false}>
+                      <p className="text-xs font-semibold text-slate-700">
+                        {segment.from.name} → {segment.to.name}
+                      </p>
+                      {!walking && (
+                        <p className="mt-1 text-xs text-slate-500">查詢實際步行路線…</p>
+                      )}
+                      {walking?.status === 'loading' && (
+                        <p className="mt-1 text-xs text-slate-500">查詢中…</p>
+                      )}
+                      {walking?.status === 'done' && (
+                        <p className="mt-1 text-xs font-medium text-slate-600">
+                          🚶 {formatWalkingSummary(walking.route) || '已取得步行路線'}
+                        </p>
+                      )}
+                      {walking?.status === 'error' && (
+                        <p className="mt-1 text-xs text-red-600">{walking.error?.message}</p>
+                      )}
+                    </Popup>
+                  </Polyline>
+                )}
+              </Fragment>
             )
           })}
 

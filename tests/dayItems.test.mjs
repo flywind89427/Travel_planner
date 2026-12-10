@@ -190,13 +190,15 @@ test('動線的邊界情況', () => {
   assert.deepEqual(buildRouteSegments(null), [])
 })
 
-test('positions 是 Leaflet 要的 [[lat, lng], [lat, lng]]', () => {
+test('線段自帶兩端的 id / name / position，查詢步行路線與 popup 都要用', () => {
   const items = [
     toPlaceItem(place('a', 35.1, 139.1)),
     toPlaceItem(place('b', 35.2, 139.2)),
   ]
-  assert.deepEqual(buildRouteSegments(buildMapPlaces(items))[0].positions, [
-    [35.1, 139.1],
-    [35.2, 139.2],
-  ])
+  const [segment] = buildRouteSegments(buildMapPlaces(items))
+
+  assert.deepEqual(segment.from, { id: 'a', name: 'a', position: [35.1, 139.1] })
+  assert.deepEqual(segment.to, { id: 'b', name: 'b', position: [35.2, 139.2] })
+  // 座標只出現一次，不另外再存一份 positions
+  assert.equal(segment.positions, undefined)
 })

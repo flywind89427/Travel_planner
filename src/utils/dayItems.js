@@ -206,7 +206,9 @@ const samePosition = (a, b) => a.position[0] === b.position[0] && a.position[1] 
  * 與編號規則一致；時間有問題由 validateScheduleTimes 負責提示。
  *
  * @param mapPlaces buildMapPlaces() 的輸出
- * @returns [{ id, positions, color, kind: 'backbone' | 'sub', subItineraryId }]
+ * @returns [{ id, from, to, color, kind: 'backbone' | 'sub', subItineraryId }]
+ *          from / to 是 { id, name, position }——座標只在這裡出現一次，
+ *          不另外再存一份 positions，避免同一個值有兩個來源。
  */
 export function buildRouteSegments(mapPlaces) {
   const list = mapPlaces ?? []
@@ -225,7 +227,8 @@ export function buildRouteSegments(mapPlaces) {
 
     segments.push({
       id: `${from.id}->${to.id}`,
-      positions: [from.position, to.position],
+      from: { id: from.id, name: from.name, position: from.position },
+      to: { id: to.id, name: to.name, position: to.position },
       color: subEnd ? subEnd.markerColor : ROUTE_LINE_COLOR,
       kind: subEnd ? 'sub' : 'backbone',
       subItineraryId: subEnd?.subItineraryId ?? null,
