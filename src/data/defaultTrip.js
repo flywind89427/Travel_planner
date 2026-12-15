@@ -53,10 +53,10 @@ const TOKYO_STATION = [35.68028, 139.76457]
 const NIHOMBASHI = [35.68165, 139.77620]
 const GINZA = [35.67182, 139.76446]
 const AKIHABARA = [35.69716, 139.77516]
-const OKACHIMACHI = [35.70695, 139.77463]
 const AEON_MAKUHARI = [35.65468, 140.03045]
 const SKYTREE = [35.71005, 139.81071]
 const SHIBUYA = [35.65817, 139.70030]
+const AIRBNB = [35.70856, 139.80435] // 本所吾妻橋站一帶
 
 const HOTEL_HANEDA_URL = 'https://maps.app.goo.gl/xhvnYMCWwxvwqwBD8'
 const HOTEL_IKEBUKURO_URL =
@@ -389,7 +389,7 @@ const rawTrip = {
       id: 'day-2',
       dayNumber: 3,
       date: '2026-12-18',
-      description: 'Day 2 五・池袋 → 原宿 → 御徒町',
+      description: 'Day 2 五・池袋 → 原宿 → 本所吾妻橋',
       items: [
         {
           id: 'd2-p1',
@@ -561,31 +561,20 @@ const rawTrip = {
           name: '本所吾妻橋站',
           nameLocal: '本所吾妻橋駅',
           category: 'transport',
-          position: [35.70856, 139.80435],
+          position: AIRBNB,
           note: '🚇 東京車站 → 本所吾妻橋',
           googleMapsUrl: '',
         },
         {
           id: 'd2-p10',
           time: '21:40',
-          duration: 60,
-          name: 'Airbnb（自由時間）',
+          duration: 0,
+          name: 'Airbnb（入住・自由時間）',
           nameLocal: '',
           category: 'hotel',
-          position: [35.70856, 139.80435],
-          note: '⚠ 座標待確認（暫用本所吾妻橋站）。❓ 原始行程同時寫了這裡與御徒町住宿，待確認哪一處才是今晚過夜的地方',
+          position: AIRBNB,
+          note: '⚠ 座標待確認（暫用本所吾妻橋站）。Day 2 之後都住這裡。晚餐無預定：超市自煮或鳥貴族',
           googleMapsUrl: AIRBNB_URL,
-        },
-        {
-          id: 'd2-p11',
-          time: '22:50',
-          duration: 0,
-          name: '御徒町 住宿（入住）',
-          nameLocal: '御徒町',
-          category: 'hotel',
-          position: OKACHIMACHI,
-          note: '⚠ 座標待確認（暫用御徒町站）。❓ 與上一筆 Airbnb 二擇一，請確認。晚餐無預定：超市自煮或鳥貴族',
-          googleMapsUrl: '',
         },
       ],
     },
@@ -659,8 +648,8 @@ const rawTrip = {
           name: '餐酒館（WK2／Depot／鳥貴族）',
           nameLocal: '',
           category: 'food',
-          position: OKACHIMACHI,
-          note: '⚠ 座標待確認（暫用御徒町站）。三選一，未預定',
+          position: AIRBNB,
+          note: '⚠ 座標待確認（暫用住處一帶）。三選一，未預定',
           googleMapsUrl: '',
         },
       ],
