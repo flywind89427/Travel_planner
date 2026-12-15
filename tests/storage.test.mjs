@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { clearTrip, isValidTrip, loadTrip, saveTrip } from '../src/utils/storage'
 import { defaultTrip } from '../src/data/defaultTrip'
 import { flattenPlaces } from '../src/utils/dayItems'
+import { validateScheduleTimes } from '../src/utils/scheduleValidation'
 
 /**
  * storage 只在呼叫時讀 window.localStorage（不是 module 載入時），
@@ -276,10 +277,26 @@ test('defaultTrip 通過結構檢查，且 round-trip 不掉資料也不觸發�
   assert.equal(loaded.days.flatMap((day) => flattenPlaces(day.items)).length, placeCount)
   assert.equal(loaded.timezone, 'Asia/Tokyo')
   assert.ok(loaded.days.every((day, index) => day.dayNumber === index + 1), 'dayNumber 連續')
+  // 不要斷言「全部都是 0」——那是舊資料的偶然性質，不是不變量。
+  // 真正的不變量是：每筆都有 dayOffset，而且落在允許的範圍內
+  const places = loaded.days.flatMap((day) => flattenPlaces(day.items))
   assert.ok(
-    loaded.days.flatMap((day) => flattenPlaces(day.items)).every((p) => p.dayOffset === 0),
-    '每個地點都有 dayOffset',
+    places.every((p) => p.dayOffset === 0 || p.dayOffset === 1),
+    '每個地點都有合法的 dayOffset',
   )
+})
+
+test('預設行程含跨午夜的項目，而且不會被時間檢查誤判', () => {
+  // 抵達時刻在 00:55，是 dayOffset 存在的理由本身
+  const overnight = defaultTrip.days.flatMap((day) => flattenPlaces(day.items))
+    .filter((place) => place.dayOffset === 1)
+
+  assert.ok(overnight.length > 0, '預設行程應該有標記為翌日的項目')
+
+  for (const day of defaultTrip.days) {
+    const result = validateScheduleTimes(flattenPlaces(day.items))
+    assert.equal(result.hasError, false, `Day ${day.dayNumber} 不該有時間順序錯誤`)
+  }
 })
 
 test('isValidTrip 對自己輸出的格式成立（可當匯入的信任邊界）', () => {
