@@ -282,10 +282,10 @@ const rawTrip = {
           time: '13:20',
           duration: 70,
           name: '午餐・yellow 蛋包飯',
-          nameLocal: 'キッチン イエロー',
+          nameLocal: 'イエロー（東池袋1-27-5 関口ビル B号室）',
           category: 'food',
-          position: IKEBUKURO,
-          note: '⚠ 座標待確認（暫用池袋站）。🥣 要排隊，時間抓寬一點',
+          position: [35.73116, 139.71494],
+          note: '⚠ 座標為丁目層級：地址是東池袋 1-27-5 関口ビル B 号室，但 OSM 查不到番地，只定位到東池袋一丁目（離 animate 約 46m）。🥣 要排隊，時間抓寬一點',
           googleMapsUrl: '',
         },
         {
