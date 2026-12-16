@@ -43,7 +43,9 @@ import { toPlaceItem } from '../utils/dayItems'
 export { CATEGORIES } from './categories'
 
 /* 常用的佔位座標：同一個商場／車站內的多個店鋪共用，待逐一修正 */
-const HANEDA_HOUSE = [35.55032, 139.74676] // 穴守稻荷站一帶
+const HANEDA_HOSTEL = [35.54792, 139.74877] // plat hostel keikyu haneda home（由短網址展開後查得）
+const HANEDA_FAMIMA = [35.55124, 139.74820] // 旅館附近的全家
+const ANAMORI_INARI = [35.55032, 139.74676] // 穴守稻荷站
 const IKEBUKURO = [35.72984, 139.71313]
 const SUNSHINE_CITY = [35.72978, 139.71704]
 const TOBU_IKEBUKURO = [35.73064, 139.71044]
@@ -57,7 +59,8 @@ const AEON_MAKUHARI = [35.65468, 140.03045]
 const SKYTREE = [35.71005, 139.81071]
 const SHIBUYA = [35.65817, 139.70030]
 const PARCO_IKEBUKURO = [35.73083, 139.71240]
-const AIRBNB = [35.70856, 139.80435] // 本所吾妻橋站一帶
+const HONJO_AZUMABASHI = [35.70856, 139.80435] // 本所吾妻橋站
+const AIRBNB = [35.70369, 139.80351] // 本所三丁目（短網址展開後查得；丁目層級）
 
 const HOTEL_HANEDA_URL = 'https://maps.app.goo.gl/xhvnYMCWwxvwqwBD8'
 const HOTEL_IKEBUKURO_URL =
@@ -105,11 +108,11 @@ const rawTrip = {
           time: '01:45',
           dayOffset: 1,
           duration: 480,
-          name: '東急 羽田之家',
-          nameLocal: '東急ステイ羽田',
+          name: 'plat hostel keikyu haneda home',
+          nameLocal: 'プラットホステル京急 羽田ホーム',
           category: 'hotel',
-          position: HANEDA_HOUSE,
-          note: '⚠ 座標待確認（暫用穴守稻荷站一帶）。計程車前往，當晚住宿',
+          position: HANEDA_HOSTEL,
+          note: '座標由你提供的短網址展開後查得（大田區羽田 5-23-5）。計程車前往，當晚住宿',
           googleMapsUrl: HOTEL_HANEDA_URL,
         },
       ],
@@ -126,11 +129,11 @@ const rawTrip = {
           id: 'd1-p1',
           time: '09:00',
           duration: 30,
-          name: '東急 羽田之家（退房）',
-          nameLocal: '東急ステイ羽田',
+          name: 'plat hostel keikyu haneda home（退房）',
+          nameLocal: 'プラットホステル京急 羽田ホーム',
           category: 'hotel',
-          position: HANEDA_HOUSE,
-          note: '⚠ 座標待確認。09:00～09:30 退房',
+          position: HANEDA_HOSTEL,
+          note: '09:00～09:30 退房',
           googleMapsUrl: HOTEL_HANEDA_URL,
         },
         {
@@ -140,8 +143,8 @@ const rawTrip = {
           name: '早餐・全家（飯店旁）',
           nameLocal: 'ファミリーマート',
           category: 'food',
-          position: HANEDA_HOUSE,
-          note: '⚠ 座標待確認（暫用飯店位置）。🥞 外帶，要趕 09:40 的車才來得及 10:40 到東武',
+          position: HANEDA_FAMIMA,
+          note: '🥞 外帶，要趕 09:40 的車才來得及 10:40 到東武',
           googleMapsUrl: '',
         },
         {
@@ -151,7 +154,7 @@ const rawTrip = {
           name: '穴守稻荷站',
           nameLocal: '穴守稲荷駅',
           category: 'transport',
-          position: [35.55032, 139.74676],
+          position: ANAMORI_INARI,
           note: '🚇 穴守稻荷 → 品川 → JY 山手線 → 池袋，全程約一小時',
           googleMapsUrl: '',
         },
@@ -257,8 +260,8 @@ const rawTrip = {
               name: '3COINS 池袋',
               nameLocal: 'スリーコインズ 池袋',
               category: 'shopping',
-              position: PARCO_IKEBUKURO,
-              note: '⚠ 座標待確認（暫用池袋 PARCO）',
+              position: [35.73106, 139.71285],
+              note: '已由 OSM 查得確切位置（北レンガ通り）',
               googleMapsUrl: '',
             },
           ],
@@ -311,8 +314,8 @@ const rawTrip = {
               name: 'GIGO 池袋',
               nameLocal: 'GiGO 池袋',
               category: 'shopping',
-              position: IKEBUKURO,
-              note: '⚠ 座標待確認（暫用池袋站）',
+              position: [35.72997, 139.71606],
+              note: '已由 OSM 查得確切位置（サンシャイン60通り）',
               googleMapsUrl: '',
             },
             {
@@ -323,7 +326,7 @@ const rawTrip = {
               nameLocal: 'セガ GiGO 池袋',
               category: 'shopping',
               position: IKEBUKURO,
-              note: '⚠ 座標待確認（暫用池袋站）',
+              note: '⚠ 座標待確認（OSM 只查到一間 GiGO，這兩筆可能是同連鎖的不同分館）',
               googleMapsUrl: '',
             },
           ],
@@ -343,8 +346,8 @@ const rawTrip = {
               name: 'K-BOOKS 池袋',
               nameLocal: 'K-BOOKS 池袋',
               category: 'shopping',
-              position: [35.73026, 139.71775],
-              note: '',
+              position: [35.73049, 139.71800],
+              note: '已由 OSM 查得確切位置',
               googleMapsUrl: '',
             },
             {
@@ -354,8 +357,8 @@ const rawTrip = {
               name: 'animate 池袋本店',
               nameLocal: 'アニメイト池袋本店',
               category: 'shopping',
-              position: [35.73026, 139.71775],
-              note: '⚠ 座標待確認（暫用 K-BOOKS 一帶）',
+              position: [35.73115, 139.71545],
+              note: '已由 OSM 查得確切位置',
               googleMapsUrl: '',
             },
             {
@@ -365,8 +368,8 @@ const rawTrip = {
               name: '甜點・Princess Tart',
               nameLocal: 'プリンセスタルト',
               category: 'food',
-              position: [35.73026, 139.71775],
-              note: '⚠ 座標待確認。🍰 從 animate 步行約 10 分',
+              position: [35.73115, 139.71545],
+              note: '⚠ 座標待確認（OSM 查無，暫用 animate 位置）。🍰 從 animate 步行約 10 分',
               googleMapsUrl: '',
             },
           ],
@@ -397,8 +400,8 @@ const rawTrip = {
               name: '寶可夢中心 MEGA TOKYO',
               nameLocal: 'ポケモンセンターメガトウキョー',
               category: 'shopping',
-              position: SUNSHINE_CITY,
-              note: '⚠ 座標待確認（暫用太陽城）',
+              position: [35.72889, 139.71918],
+              note: '已由 OSM 查得確切位置（太陽城內，比入口往東約 250m）',
               googleMapsUrl: '',
             },
             {
@@ -408,8 +411,8 @@ const rawTrip = {
               name: 'Bandai 扭蛋百貨 池袋總本店',
               nameLocal: 'ガシャポンのデパート池袋総本店',
               category: 'shopping',
-              position: SUNSHINE_CITY,
-              note: '⚠ 座標待確認（暫用太陽城）',
+              position: [35.72898, 139.72005],
+              note: '已由 OSM 查得確切位置',
               googleMapsUrl: '',
             },
           ],
@@ -616,7 +619,7 @@ const rawTrip = {
           name: '本所吾妻橋站',
           nameLocal: '本所吾妻橋駅',
           category: 'transport',
-          position: AIRBNB,
+          position: HONJO_AZUMABASHI,
           note: '🚇 東京車站 → 本所吾妻橋',
           googleMapsUrl: '',
         },
@@ -624,11 +627,11 @@ const rawTrip = {
           id: 'd2-p10',
           time: '21:40',
           duration: 0,
-          name: 'Airbnb（入住・自由時間）',
-          nameLocal: '',
+          name: 'Airbnb・ホステルイン東京浅草アネックス',
+          nameLocal: 'ホステルイン東京浅草アネックス',
           category: 'hotel',
           position: AIRBNB,
-          note: '⚠ 座標待確認（暫用本所吾妻橋站）。Day 2 之後都住這裡。晚餐無預定：超市自煮或鳥貴族',
+          note: '⚠ 座標為丁目層級（墨田區本所 3-24-7，由短網址展開後查得）。Day 2 之後都住這裡。晚餐無預定：超市自煮或鳥貴族',
           googleMapsUrl: AIRBNB_URL,
         },
       ],
